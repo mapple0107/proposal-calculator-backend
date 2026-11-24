@@ -273,9 +273,10 @@ PFA_PRODUCTS = {
     "FPE2": {"layout": "B", "term": None, "premium_cell": "E56"},
     # 生存金（邊存邊領）新商品：PFC/PFE/PFI/PFO 版型同 PFA（輸入頁生日 E8、檢核 E9、分紅情境 E23），
     # 繳費年期依商品代碼各有不同的下拉選項（PFE 固定 2 年期，無下拉）；保費換算保額輸入格皆為 E53。
-    "PFC": {"layout": "A", "term": None, "terms": [3, 6], "premium_cell": "E53"},
-    "PFE": {"layout": "A", "term": 2, "premium_cell": "E53"},
-    "PFI": {"layout": "A", "term": None, "terms": [10, 20], "premium_cell": "E53"},
+    # PFC/PFE/PFI 的「年度保單紅利給付方式」(E19) 開放選擇現金給付／儲存生息；PFO 範本該欄另有其他固定選項，不開放。
+    "PFC": {"layout": "A", "term": None, "terms": [3, 6], "premium_cell": "E53", "dividend_payout": True},
+    "PFE": {"layout": "A", "term": 2, "premium_cell": "E53", "dividend_payout": True},
+    "PFI": {"layout": "A", "term": None, "terms": [10, 20], "premium_cell": "E53", "dividend_payout": True},
     "PFO": {"layout": "A", "term": None, "terms": [6, 10, 20], "premium_cell": "E53"},
     # FPD 版型同 PFJ/FPE（生日 N5、檢核 E6、無分紅情境選項、身故保險金比例以 0~100 輸入），
     # 範本內建「被保險人2」欄位但 OP!B2 寫死常數 1，比照 LTQ/LTT/LTP 僅支援單一被保險人。
@@ -402,6 +403,9 @@ def calculate_pfa(product_code: str, inputs: dict, want_pdf: bool = False):
         ip.getCellRangeByName("E17").setString(freq)
         if lay["scenario"]:
             ip.getCellRangeByName(lay["scenario"]).setString(inputs.get("dividend_scenario", "中分紅"))
+        if conf.get("dividend_payout"):
+            # 年度保單紅利給付方式：現金給付（當年領走）／儲存生息（留存保單裡增值），僅部分商品開放
+            ip.getCellRangeByName("E19").setString(inputs.get("dividend_payout_method", "現金給付"))
         ip.getCellRangeByName("E12").setString(inputs.get("relationship", "同被保險人"))
         ip.getCellRangeByName("E21").setString(inputs.get("discount", "無"))
 
