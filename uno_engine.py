@@ -54,6 +54,7 @@ PRODUCT_TEMPLATE = {
     "PFI": "PFI.xlsx",
     "PFO": "PFO.xlsx",
     "FPD": "FPD.xlsx",
+    "FPI": "FPI.xlsx",
 }
 
 # 商品家族：決定要用哪一套計算邏輯（輸入欄位對照、輸出表格結構都不同）
@@ -95,6 +96,7 @@ PRODUCT_FAMILY = {
     "PFI": "PFA",
     "PFO": "PFA",
     "FPD": "PFA",
+    "FPI": "PFA",
 }
 
 # 注意：三個情境表格的代號雖是 H/M/L，但不是「紅利由高到低」的意思，
@@ -281,6 +283,9 @@ PFA_PRODUCTS = {
     # FPD 版型同 PFJ/FPE（生日 N5、檢核 E6、無分紅情境選項、身故保險金比例以 0~100 輸入），
     # 範本內建「被保險人2」欄位但 OP!B2 寫死常數 1，比照 LTQ/LTT/LTP 僅支援單一被保險人。
     "FPD": {"layout": "B", "term": None, "terms": [3, 6], "premium_cell": "E56"},
+    # FPI 美富紅盛：版型同 FPE（生日 N5、檢核 E6、無分紅情境選項），繳費年期固定 8 年（輸入頁 E37 無下拉），
+    # 保費換算保額輸入格 E56；保額限制 2～30 萬、投保年齡 0～76 歲（依範本 OP!C26/C27/C15/C16 動態驗證）。
+    "FPI": {"layout": "B", "term": 8, "premium_cell": "E56"},
 }
 
 
