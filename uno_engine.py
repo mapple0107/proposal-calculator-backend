@@ -293,9 +293,11 @@ def _solve_face_for_net_premium(doc, ip, op, inputs, start_face):
     """以「折扣後」實繳保費反推保額。
 
     官方試算表的保費換算保額（OP!C62）是用折扣前保費計算；這裡改以折扣後的實繳保費為目標：
-    找出實繳保費不超過目標金額的最大保額（保額最小單位依 OP!E28 小數位數）。
+    找出實繳保費「不低於」目標金額的最小保額，讓實繳保費盡量接近、但不少於客戶輸入的金額
+    （保額最小單位依 OP!E28 小數位數）。
       inputs["premium_target"] = "annual"（首年實繳保費）或 "total"（總繳實繳保費）
       目標金額：annual 用 premium_amount，total 用 premium_total_amount（美元）
+    若已到最高保額仍不足目標，就用最高保額。
     """
     kind = inputs.get("premium_target", "annual")
     target = float(inputs["premium_total_amount"] if kind == "total" else inputs["premium_amount"])
@@ -316,27 +318,30 @@ def _solve_face_for_net_premium(doc, ip, op, inputs, start_face):
             cache[face] = first + renew * (term - 1) if kind == "total" else first
         return cache[face]
 
-    def floor(x):
-        return math.floor(x / step + 1e-9) * step
+    def ceil(x):
+        return round(math.ceil(x / step - 1e-9) * step, digits)
 
-    face = max(face_min, min(face_max, floor(start_face)))
+    def clamp(x):
+        return round(max(face_min, min(face_max, x)), digits)
+
+    face = clamp(ceil(start_face))
     for _ in range(6):                      # 依比例逼近
         v = paid(face)
         if v <= 0:
             break
-        nxt = max(face_min, min(face_max, floor(face * target / v)))
+        nxt = clamp(ceil(face * target / v))
         if abs(nxt - face) < step / 2:
             break
         face = nxt
-    while paid(face) > target and face - step >= face_min - 1e-9:   # 超過目標就往下調
-        face = round(face - step, digits)
-    for _ in range(20):                     # 還有空間就往上加
-        up = round(face + step, digits)
-        if up > face_max + 1e-9 or paid(up) > target:
+    for _ in range(40):                     # 不足目標就往上加
+        if paid(face) >= target or face + step > face_max + 1e-9:
             break
-        face = up
-    if paid(face) > target:
-        raise CalcError(f"此保費低於本商品最低保額 {face_min:g} 萬的保費，請提高保費")
+        face = round(face + step, digits)
+    for _ in range(40):                     # 少一級仍達標就往下調，取最接近目標的保額
+        down = round(face - step, digits)
+        if down < face_min - 1e-9 or paid(down) < target:
+            break
+        face = down
     return round(face, digits)
 
 
