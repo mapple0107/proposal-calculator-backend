@@ -55,6 +55,7 @@ PRODUCT_TEMPLATE = {
     "PFO": "PFO.xlsx",
     "FPD": "FPD.xlsx",
     "FPI": "FPI.xlsx",
+    "PFU": "PFU.xlsx",
 }
 
 # 商品家族：決定要用哪一套計算邏輯（輸入欄位對照、輸出表格結構都不同）
@@ -97,6 +98,7 @@ PRODUCT_FAMILY = {
     "PFO": "PFA",
     "FPD": "PFA",
     "FPI": "PFA",
+    "PFU": "PFA",
 }
 
 # 注意：三個情境表格的代號雖是 H/M/L，但不是「紅利由高到低」的意思，
@@ -286,6 +288,10 @@ PFA_PRODUCTS = {
     # FPI 美富紅盛：版型同 FPE（生日 N5、檢核 E6、無分紅情境選項），繳費年期固定 8 年（輸入頁 E37 無下拉），
     # 保費換算保額輸入格 E56；保額限制 2～30 萬、投保年齡 0～76 歲（依範本 OP!C26/C27/C15/C16 動態驗證）。
     "FPI": {"layout": "B", "term": 8, "premium_cell": "E56"},
+    # PFU 美滿長紅：版型同 PFA（生日 E8、檢核 E9、分紅情境 E23），保費換算保額輸入格 E55。
+    # 繳費年期 E37 是公式（躉繳=1 年，其餘=2 年），躉繳與 2 年期共用同一代碼，由繳別決定；
+    # 年度保單紅利給付方式（E19）開放現金給付／儲存生息。
+    "PFU": {"layout": "A", "term": None, "mixed_single": True, "premium_cell": "E55", "dividend_payout": True},
 }
 
 
@@ -392,7 +398,7 @@ def calculate_pfa(product_code: str, inputs: dict, want_pdf: bool = False):
             term = int(inputs.get("payment_term") or conf["terms"][0])
             if term not in conf["terms"]:
                 raise CalcError(f"繳費年期限 {'/'.join(map(str, conf['terms']))} 年")
-        if term is None and not conf.get("fixed_freq") and freq == "躉繳":
+        if term is None and not conf.get("fixed_freq") and not conf.get("mixed_single") and freq == "躉繳":
             raise CalcError("此商品為 2 年期，繳別請選年繳／半年繳／季繳／月繳")
         if conf.get("terms") and freq == "躉繳":
             raise CalcError("此商品為分期繳費，繳別請選年繳／半年繳／季繳／月繳")
